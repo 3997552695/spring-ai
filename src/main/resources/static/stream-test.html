@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SSE 测试</title>
+  </head>
+  <body>
+    <input id="msg" value="讲个笑话" style="width: 300px" />
+    <button onclick="start()">开始</button>
+    <button onclick="stop()">停止</button>
+    <pre
+      id="out"
+      style="background: #f5f5f5; padding: 10px; min-height: 200px"
+    ></pre>
+    <script>
+      let es = null;
+      function start() {
+        stop();
+        const msg = encodeURIComponent(document.getElementById("msg").value);
+        const out = document.getElementById("out");
+        out.textContent = "";
+        es = new EventSource(`/ai/stream?msg=${msg}`);
+        es.onmessage = (e) => {
+          out.textContent += e.data;
+        }; // 追加，形成打字机效果
+        es.onerror = (e) => {
+          console.log("SSE closed", e);
+          stop(); // 防止 EventSource 自动重连、重复请求
+        };
+      }
+      function stop() {
+        if (es) {
+          es.close();
+          es = null;
+        }
+      }
+    </script>
+  </body>
+</html>
