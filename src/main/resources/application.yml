@@ -1,0 +1,12 @@
+server:
+  port: 8080
+
+spring:
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY}   # 从环境变量读取
+      base-url: https://dashscope.aliyuncs.com/compatible-mode
+      chat:
+        options:
+          model: qwen-plus          # 通义千问模型 ID
+          temperature: 0.7
