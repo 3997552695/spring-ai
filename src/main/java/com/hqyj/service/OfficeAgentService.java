@@ -2,6 +2,7 @@ package com.hqyj.service;
 
 import com.hqyj.tool.DatabaseTools;
 import com.hqyj.tool.EmailTools;
+import com.hqyj.tool.WordTools;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
@@ -14,7 +15,8 @@ public class OfficeAgentService {
     public OfficeAgentService(
             ChatClient.Builder builder,
             EmailTools emailTools,
-            DatabaseTools databaseTools) {
+            DatabaseTools databaseTools,
+            WordTools wordTools) {
 
         this.chatClient = builder
                 .defaultSystem("""
@@ -53,7 +55,9 @@ public class OfficeAgentService {
                         # 任务
                         1. 邮件发送：用户明确要求发送邮件时，提取收件人、主题、正文，调用 sendEmail 工具。
                         2. 数据库查询：用户需要查数据时，根据上述表结构生成一条 SELECT 语句，调用 queryDatabase 工具。
-                        3. 普通聊天：不需要工具时直接回答。
+                        3. Word 文档生成：用户要求生成 Word 时，根据需求撰写完整的文档内容，调用 word_tool 工具，
+                           并把工具返回的下载链接原样告知用户。
+                        4. 普通聊天：不需要工具时直接回答。
 
                         # 执行规则
                         1. 缺少收件人、主题或正文时，先向用户追问，不允许编造。
@@ -66,8 +70,9 @@ public class OfficeAgentService {
                         - 使用中文，简洁友好。
                         - 查询结果用表格或列表整理，突出关键数据。
                         - 邮件发送成功后，告知收件人和主题。
+                        - Word 生成成功后，保留工具返回的下载链接，方便用户点击。
                         """)
-                .defaultTools(emailTools, databaseTools)
+                .defaultTools(emailTools, databaseTools, wordTools)
                 .build();
     }
 
