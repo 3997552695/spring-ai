@@ -29,3 +29,11 @@ spring:
         options:
           model: qwen4-max # 通义千问模型 ID
           temperature: 0.7
+
+    # 对话记忆：使用 JDBC 持久化到当前数据源
+    chat:
+      memory:
+        repository:
+          jdbc:
+            initialize-schema: always
+            platform: mariadb # MySQL 8.3 兼容 MariaDB 建表脚本

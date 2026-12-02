@@ -18,7 +18,7 @@ public class OfficeController {
     }
 
     @GetMapping(value = "/chat", produces = "text/event-stream;charset=UTF-8")
-    public Flux<String> chat(@RequestParam String msg) {
-        return officeAgentService.chat(msg);
+    public Flux<String> chat(@RequestParam String msg, @RequestParam String userId) {
+        return officeAgentService.chat(msg, userId);
     }
 }
