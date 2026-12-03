@@ -1,5 +1,6 @@
 package com.hqyj.controller;
 
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,13 +31,22 @@ public class AuthController {
      * 生成验证码。演示环境直接返回验证码，生产环境应通过短信发送。
      */
     @GetMapping("/captcha")
-    public String captcha(@RequestParam String phone) {
+    public String captcha(@RequestParam String phone, HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+        response.setHeader("Pragma", "no-cache");
         if (phone == null || phone.isBlank()) {
             return "手机号不能为空";
         }
+        String key = "captcha:" + phone.trim();
         String code = String.format("%06d", RANDOM.nextInt(1_000_000));
-        redis.opsForValue().set("captcha:" + phone.trim(), code, CAPTCHA_TTL);
-        return code;
+
+        // 幂等：已有未过期的验证码时直接复用，避免重复请求互相覆盖
+        Boolean created = redis.opsForValue().setIfAbsent(key, code, CAPTCHA_TTL);
+        if (Boolean.TRUE.equals(created)) {
+            return code;
+        }
+        String existing = redis.opsForValue().get(key);
+        return existing == null ? code : existing;
     }
 
     /**

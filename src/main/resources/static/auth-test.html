@@ -9,44 +9,96 @@
 
     <p>
       手机号 <input id="phone" value="13800000000" style="width: 160px" />
-      <button onclick="getCaptcha()">获取验证码</button>
-      <span id="captchaMsg" style="color: #3d5afe"></span>
+      <button type="button" id="captchaBtn" onclick="getCaptcha()">
+        获取验证码
+      </button>
+      <span style="color: #3d5afe">验证码：<span id="captchaMsg"></span></span>
     </p>
 
     <p>
       验证码 <input id="code" style="width: 100px" />
-      <button onclick="login()">登录</button>
+      <button type="button" onclick="login()">登录</button>
       <span id="loginMsg" style="color: #3d5afe"></span>
     </p>
 
     <p>
-      <button onclick="me()">查看当前用户</button>
+      <button type="button" onclick="me()">查看当前用户</button>
       <span id="meMsg" style="color: #3d5afe"></span>
     </p>
 
     <p style="color: #888; font-size: 13px">
       演示环境为了方便测试，验证码会直接显示；生产环境应通过短信发送，绝不能返回给前端。
+      页面版本：v3（2026-12-03）
     </p>
 
     <script>
+      let countdownTimer = null;
+      let countdownRemaining = 0;
+
+      /** 获取成功后 60 秒内禁止重复获取 */
+      function startCountdown(seconds) {
+        const btn = document.getElementById("captchaBtn");
+        clearInterval(countdownTimer);
+        countdownRemaining = seconds;
+        btn.disabled = true;
+        btn.textContent = countdownRemaining + "s 后重新获取";
+        countdownTimer = setInterval(() => {
+          countdownRemaining -= 1;
+          if (countdownRemaining <= 0) {
+            clearInterval(countdownTimer);
+            countdownTimer = null;
+            btn.disabled = false;
+            btn.textContent = "获取验证码";
+          } else {
+            btn.textContent = countdownRemaining + "s 后重新获取";
+          }
+        }, 1000);
+      }
+
       async function getCaptcha() {
+        const btn = document.getElementById("captchaBtn");
+        if (btn.disabled) return;
         const phone = document.getElementById("phone").value.trim();
-        const resp = await fetch(
-          `/auth/captcha?phone=${encodeURIComponent(phone)}`,
-        );
-        const text = await resp.text();
-        document.getElementById("captchaMsg").textContent = "验证码：" + text;
-        if (/^\d{6}$/.test(text)) {
-          document.getElementById("code").value = text;
+        btn.disabled = true;
+        btn.textContent = "获取中…";
+        document.getElementById("captchaMsg").textContent = "获取中…";
+        document.getElementById("code").value = "";
+        let success = false;
+        try {
+          const resp = await fetch(
+            `/auth/captcha?phone=${encodeURIComponent(phone)}`,
+            { cache: "no-store" },
+          );
+          const text = await resp.text();
+          document.getElementById("captchaMsg").textContent = text;
+          if (/^\d{6}$/.test(text)) {
+            success = true;
+            document.getElementById("code").value = text;
+            startCountdown(60);
+          }
+        } finally {
+          if (!success) {
+            btn.disabled = false;
+            btn.textContent = "获取验证码";
+          }
         }
       }
 
       async function login() {
         const phone = document.getElementById("phone").value.trim();
-        const code = document.getElementById("code").value.trim();
+        const code = document
+          .getElementById("code")
+          .value.normalize("NFKC")
+          .replace(/\D/g, "");
+        document.getElementById("code").value = code;
+        if (code.length !== 6) {
+          document.getElementById("loginMsg").textContent =
+            "请输入 6 位数字验证码";
+          return;
+        }
         const resp = await fetch(
           `/auth/login?phone=${encodeURIComponent(phone)}&code=${encodeURIComponent(code)}`,
-          { method: "POST" },
+          { method: "POST", cache: "no-store" },
         );
         const text = await resp.text();
         if (/^[0-9a-f]{32}$/.test(text)) {
