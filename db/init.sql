@@ -623,3 +623,12 @@ INSERT INTO `sales` VALUES ('2023-05', 498000, 330, 420, '智能家居', 1509.09
 
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- 应用新增：邮箱登录用户表
+CREATE TABLE IF NOT EXISTS app_user (
+    id         BIGINT NOT NULL AUTO_INCREMENT,
+    email      VARCHAR(120) NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_app_user_email (email)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '邮箱登录用户表';
