@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <title>验证码 + Token 登录测试</title>
+  </head>
+  <body style="font-family: sans-serif; max-width: 720px; margin: 30px auto">
+    <h2>验证码 + Token 登录测试</h2>
+
+    <p>
+      手机号 <input id="phone" value="13800000000" style="width: 160px" />
+      <button onclick="getCaptcha()">获取验证码</button>
+      <span id="captchaMsg" style="color: #3d5afe"></span>
+    </p>
+
+    <p>
+      验证码 <input id="code" style="width: 100px" />
+      <button onclick="login()">登录</button>
+      <span id="loginMsg" style="color: #3d5afe"></span>
+    </p>
+
+    <p>
+      <button onclick="me()">查看当前用户</button>
+      <span id="meMsg" style="color: #3d5afe"></span>
+    </p>
+
+    <p style="color: #888; font-size: 13px">
+      演示环境为了方便测试，验证码会直接显示；生产环境应通过短信发送，绝不能返回给前端。
+    </p>
+
+    <script>
+      async function getCaptcha() {
+        const phone = document.getElementById("phone").value.trim();
+        const resp = await fetch(
+          `/auth/captcha?phone=${encodeURIComponent(phone)}`,
+        );
+        const text = await resp.text();
+        document.getElementById("captchaMsg").textContent = "验证码：" + text;
+        if (/^\d{6}$/.test(text)) {
+          document.getElementById("code").value = text;
+        }
+      }
+
+      async function login() {
+        const phone = document.getElementById("phone").value.trim();
+        const code = document.getElementById("code").value.trim();
+        const resp = await fetch(
+          `/auth/login?phone=${encodeURIComponent(phone)}&code=${encodeURIComponent(code)}`,
+          { method: "POST" },
+        );
+        const text = await resp.text();
+        if (/^[0-9a-f]{32}$/.test(text)) {
+          localStorage.setItem("demo_token", text);
+          document.getElementById("loginMsg").textContent =
+            "登录成功，token：" + text;
+        } else {
+          document.getElementById("loginMsg").textContent = text;
+        }
+      }
+
+      async function me() {
+        const token = localStorage.getItem("demo_token");
+        if (!token) {
+          document.getElementById("meMsg").textContent = "请先登录";
+          return;
+        }
+        const resp = await fetch("/auth/me", { headers: { token: token } });
+        document.getElementById("meMsg").textContent = await resp.text();
+      }
+    </script>
+  </body>
+</html>
